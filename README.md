@@ -1,4 +1,4 @@
-# Experiment Report Skill
+# experiment-report-skill2.0
 
 用于按教师题面与模板完成、修订和核验实验报告的共享技能，包含Word填答、真实代码运行、日志排版及隔离回归脚本。支持Java、Python、C/C++、Go及NLP/机器学习报告流程。不会代为提交作业，也不能编造实测数据或操作截图。
 
@@ -41,3 +41,7 @@ git push
 ```
 
 两人同时修改时可使用各自分支与Pull Request。个人信息、报告、数据和临时日志留在本地，不加入仓库。NLP实测结果仍需在具体实验项目中验证，本技能的结构回归不代表任何模型实验已完成。
+
+已合并 icdi24/doc-sorting 的 DOCX 扫描、局部插入、XML 规则排版、结构校验与 Word/PDF 渲染工具。入口见 SKILL.md 的“已有报告补全与排版”；assets 为可调整规则模板。编辑器插入适配器需本地 WorkBuddy SDK，其他工具可独立使用。
+
+2.0 将 doc-sorting 作为已有报告修订流程和新报告的最终排版核验步骤。安装目录建议命名为 experiment-report-skill2-0，与 SKILL.md 标识一致。

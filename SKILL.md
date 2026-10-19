@@ -1,9 +1,9 @@
 ---
-name: experiment-report
-description: 根据教师题面和模板完成或修订实验报告，真实运行取证，逐图解释代码与结果，核验排版并保存唯一当前交付。用于 Java、Python、数据结构、NLP/机器学习及有真实数据的课程实验报告；不替用户提交作业。
+name: experiment-report-skill2-0
+description: 根据教师题面和模板完成或修订实验报告，真实运行取证，逐图解释代码与结果，补全已有 DOCX 空白、图表题注并规范字号、加粗、首行缩进与换行，核验排版并保存唯一当前交付。用于 Java、Python、数据结构、NLP/机器学习及有真实数据的课程实验报告；不替用户提交作业。
 ---
 
-# 实验报告
+# experiment-report-skill2.0
 
 保留老师的题面、分值、说明与版式，逐项填答并验证证据。截图方式遵循题面和用户要求；使用者信息与偏好见 references/user-profile.md；若存在 references/user-profile.local.md，优先读取本地配置。要求 IDE 实时截图时必须实际打开源码、在 IDE 内编译运行，再截取可见窗口，不能用离屏渲染替代。成绩由教师评定，不承诺满分。
 
@@ -68,8 +68,26 @@ PowerShell 调用示例（先把变量设为实际路径）：
 & $reportPython "$reportSkill/scripts/validate_workflow.py"
 ```
 
-回归覆盖普通段落、不同 Part 编号、多段题面、嵌套表格、重复定位/填答、缺答案、缺图片、逐图说明顺序与缺说明拦截、越界及真实 Python 输入/失败退出。Java 等工具链仍需在相应报告上真实运行；NLP专用规则需在真实NLP任务上验证，不把Java回归称为NLP实验验证。更新后打包 SKILL.md、scripts 和 references，不含 __pycache__、个人报告和临时日志。
+回归覆盖普通段落、不同 Part 编号、多段题面、嵌套表格、重复定位/填答、缺答案、缺图片、逐图说明顺序与缺说明拦截、越界及真实 Python 输入/失败退出。Java 等工具链仍需在相应报告上真实运行；NLP专用规则需在真实NLP任务上验证，不把Java回归称为NLP实验验证。更新后打包 SKILL.md、scripts、references 和 assets，不含 __pycache__、个人报告和临时日志。
 
 ## IDE 实时截图
 
 按 [references/live-ide.md](references/live-ide.md) 执行真实界面运行与取证；仅明确允许排版图片时使用 shots.py。
+
+## doc-sorting 技巧：已有报告补全与排版
+
+已有 DOCX 仅需补空、加图表题注、缩小字体、加粗标签、首行缩进或拆分连写段落时，走局部修订流程，不用 build_report.py 重建整篇。先读 [references/docx-editing.md](references/docx-editing.md)；涉及编辑器坐标、保存或 XML 修复时再读 [references/pitfalls.md](references/pitfalls.md)。
+
+- scripts/docx_scan.py 只读扫描结构；截图必须实际查看，补写内容与源码、运行证据一致。保留题面、图片、表格和已有正确答案。
+- 批量格式通过 scripts/docx_format.py 按内容规则修改 XML；使用 lxml 保留命名空间，不通过编辑器字符偏移批量改格式。规则第一条匹配生效，先特例后通用规则；题面不得落入正文通用规则。
+- 本地编辑器 SDK 可用时，scripts/docx_insert.py 按实时锚点降序插入；SDK 不可用时沿用已有文档工具或在副本上精确修改 OOXML，不能把 WorkBuddy SDK 当作 Codex 必备能力。
+- scripts/docx_verify.py 做结构与格式断言；PDF 逐页目视检查仍是交付门槛。编辑器保存后重新核验，不能假定保存往返保留 XML 格式。
+- [assets/course-report.rules.json](assets/course-report.rules.json) 与 [references/layout-spec.md](references/layout-spec.md) 是可调整的排版起点，教师模板和本次要求优先。图注放图下、表注放表上；图文同页时给图片段设置与下段同页，而非仅给图注设置该属性。
+
+打包同时包含 assets。新增 XML 格式工具需要 lxml；PDF 转 PNG 可选用 pypdfium2 或已安装的 Poppler。
+
+### 作为报告收尾步骤使用
+
+新建实验报告在 build_report.py 组装完成后，同样进入本节：扫描成稿 → 按需补图表题注和拆分连写段落 → 按模板规则规范字号、标签加粗及正文首行缩进 → XML 校验 → PDF 逐页核验 → 保存正式交付。无须修改的项目直接核验，不强套示例样式。图注不能替代逐图分析，补写必须依据真实代码、截图和运行记录。
+
+本版本将 experiment-report 与 [doc-sorting](https://github.com/icdi24/doc-sorting) 整合为一个技能；脚本、规则模板与参考文档已内置，无须另外调用 doc-sorting。展示名称为 experiment-report-skill2.0；技能标识使用合法的 `experiment-report-skill2-0`。
