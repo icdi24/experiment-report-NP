@@ -1,16 +1,18 @@
 ---
-name: experiment-report-skill2-0
-description: 根据教师题面和模板完成或修订实验报告，真实运行取证，逐图解释代码与结果，补全已有 DOCX 空白、图表题注并规范字号、加粗、首行缩进与换行，核验排版并保存唯一当前交付。用于 Java、Python、数据结构、NLP/机器学习及有真实数据的课程实验报告；不替用户提交作业。
+name: experiment-report-v2-NP
+description: 根据教师题面和模板完成或修订实验报告，真实运行取证，逐图解释代码与结果，规范化中文排版（图注/表注/首行缩进/字号/分段），双层校验并保存唯一当前交付。用于 Java、Python、数据结构、NLP/机器学习及有真实数据的课程实验报告；不替用户提交作业。默认在用户模板的副本上作答，实验图片由用户提供，不打开 IDE 现场截图。触发语包括 补全实验报告、加图注、加表注、字体调小、正文缩进、首行缩进、加粗、该有的换行、排版、美化报告。
 ---
 
-# experiment-report-skill2.0
+# 实验报告 v2（NP 版）
 
-保留老师的题面、分值、说明与版式，逐项填答并验证证据。截图方式遵循题面和用户要求；使用者信息与偏好见 references/user-profile.md；若存在 references/user-profile.local.md，优先读取本地配置。要求 IDE 实时截图时必须实际打开源码、在 IDE 内编译运行，再截取可见窗口，不能用离屏渲染替代。成绩由教师评定，不承诺满分。
+保留老师的题面、分值、说明与版式，逐项填答并验证证据。实验图片由用户提供：先复制用户模板生成副本，所有填答都在副本上完成，原件保留；不打开 IDE、不做现场截图，也不用渲染图或排版图冒充真实截图。使用者信息与偏好见 references/user-profile.md；若存在 references/user-profile.local.md，优先读取本地配置。成绩由教师评定，不承诺满分。
 
 ## 开始时
 
 - 先读相关项目的 AGENTS.md、索引、进度，找到最新题面、原始模板、已有报告、源码、真实数据和结果。不要把旧模板或缓存当作最新版。
 - 按 [references/file-layout.md](references/file-layout.md) 登记代码、原始报告、工作稿、运行证据与最终报告的固定位置；先确认真实项目工作区，不能默认把聊天目录作为长期交付目录。
+- 用户提供模板（常见是只含实验图片、不要求代码截图的模板）后，先复制一份副本放工作稿，后续解析、填答、插图都在副本上进行，原件保留不覆盖；图片取自用户提供，见 [references/user-images.md](references/user-images.md)。
+- 按本次科目查 [references/subject-templates/](references/subject-templates/README.md)。有对应科目文件夹且里面有往期优秀报告时，读取并参考其章节顺序、题注与图说明写法、代码与结果呈现、表格与感想格式；没有就不虚构，按题面与通用规则执行。参考只影响版式与表达，题面、代码、数据与结论仍按本次真实结果填写。
 - 作者信息由当前用户提供；先读 [references/user-profile.md](references/user-profile.md)，若存在 references/user-profile.local.md，优先使用该本地配置；本次明确提供的信息优先。不得把 Java 的课程名、教师、时间沿用到其他报告。
 - 按题面登记题号及子项、方法签名、测试输入、图表和字数要求、填写位置与验收证据；题面与答题区不一致时指出差异。
 - 逐图说明与验收门槛见 [references/figure-analysis.md](references/figure-analysis.md)。NLP或机器学习报告另读 [references/nlp-report.md](references/nlp-report.md)，先确定数据划分、评价口径和真实运行产物。
@@ -19,34 +21,89 @@ description: 根据教师题面和模板完成或修订实验报告，真实运�
 
 ## 代码风格
 
-为本人编写 Java 实验时，先读 [references/code-style.md](references/code-style.md)，对照原报告截图和最新偏好。区分题目强制标识符与自行设计的名字；注释按题目要求写到关键逻辑，避免重复模板说明。风格修改后必须重新运行并取证。
+为本人编写 Java 实验时，先读 [references/code-style.md](references/code-style.md)，对照科目参考模板里的报告和最新偏好。区分题目强制标识符与自行设计的名字；注释按题目要求写到关键逻辑，避免重复模板说明。风格修改后必须重新运行并保存日志；图片若因此过期，请用户重新提供对应图。
 
 ## 环境与调用
 
 脚本路径相对本 skill 目录，调用时解析为绝对路径，不能假定当前工作目录就是 skill 目录。
 
-先探测可用的 Python 3（python、python3 或 Windows 的 py -3）及 `docx`、`PIL`、`pygments`；Java 需同时找到 javac/java，可用 `--jdk` 指向使用者的 JDK 根目录。不得假定其他人的工具链路径与本机相同。
+先探测可用的 Python 3（python、python3 或 Windows 的 py -3）及 `docx`、`PIL`、`pygments`、`lxml`、`pypdfium2`；Java 需同时找到 javac/java，可用 `--jdk` 指向使用者的 JDK 根目录。不得假定其他人的工具链路径与本机相同。
 
 C/C++ 需 gcc/g++，Go 需 go；runner.py 的 C/C++ 分支只支持单源文件。复杂项目按项目自己的构建命令执行并保存日志，不宣称所有课程和语言已自动支持。
+
+`$template` 指用户模板的**副本**。先复制一次，之后所有操作都用副本，不改动原件：
+
+```powershell
+Copy-Item $userTemplate "$taskWork/原始名-工作稿.docx"
+$template = "$taskWork/原始名-工作稿.docx"
+```
 
 PowerShell 调用示例（先把变量设为实际路径）：
 
 ```powershell
 & $reportPython "$reportSkill/scripts/parse_template.py" --src $template --out "$taskWork/structure.txt"
 & $reportPython "$reportSkill/scripts/runner.py" --lang java --src "$taskWork/code/Test.java" --jdk $jdkRoot --main Test --out "$taskWork/runs/Test.txt"
-& $reportPython "$reportSkill/scripts/shots.py" --files "$taskWork/code/Test.java" --outdir "$taskWork/shots" --prefix q1 --title "题1 源代码" --run "$taskWork/runs/Test.txt" --run-title "题1 运行结果"
 & $reportPython "$reportSkill/scripts/build_report.py" --template $template --content "$taskWork/content.json" --out $reportOutput
 ```
+
+`shots.py` 只在题面或用户明确允许排版图时才用，生成的图要标明是排版图；默认图片由用户提供，直接把用户给的图片路径写进 content.json：
+
+```powershell
+& $reportPython "$reportSkill/scripts/shots.py" --files "$taskWork/code/Test.java" --outdir "$taskWork/shots" --prefix q1 --title "题1 源代码" --run "$taskWork/runs/Test.txt" --run-title "题1 运行结果"
+```
+
+## 排版规范与工具链
+
+核心架构规则（真实文档被改坏后总结出来的）：
+
+> **插入走编辑器 SDK，格式一律走 XML 直改。**
+> 不要用编辑器字符偏移做批量格式化，也不要把编辑器 `save_file` 当作权威写回。
+
+| 任务 | 工具 | 理由 |
+|---|---|---|
+| 只读理解结构 | `scripts/docx_scan.py` | 只读，不需要编辑器 |
+| 定位锚点 | 编辑器 `doc_find` | 返回精确 `begin`/`end`/`paragraph_id` |
+| 插入段落、图注、标签 | `scripts/docx_insert.py` | 插入+格式一次完成，按 idx 降序执行 |
+| 批量排版（字号/加粗/对齐/缩进） | `scripts/docx_format.py` | 按内容匹配、坐标无关、幂等 |
+| XML 层断言 | `scripts/docx_verify.py` | 退出码把关写回 |
+| 看真实分页 | `scripts/docx2pdf.ps1` → `scripts/pdf2png.py` | XML 看不出分页 |
+
+### 排版基线（中文实验报告）
+
+- 图注 9pt 居中、紧跟图片下方；表注 9pt 加粗居中、置于表格上方；`程序截图：`/`运行结果：`/`文字说明：` 等标签 12pt 加粗；正文 10.5pt 两端对齐、首行缩进 2 字符；题干继承模板、不改。完整对照见 [references/layout-spec.md](references/layout-spec.md)。
+- 图注按截图**实际内容**命名（`图 3-14 InformationManager 的运行结果`），不写「图 1-1 截图」；编号 `图 部分号-序号`，表用 `表 X-Y`。
+- 首行缩进必须同时写 `w:firstLineChars="200"` 和 `w:firstLine="420"`（10.5pt×2字符）；只写一个会在 WPS/LibreOffice 下退化成 0 缩进。
+- 补写文字的语气见 layout-spec.md → 语气：像学生本人写的，先思路、再关键 API/数据结构、最后运行结果说明；每段 3~6 句，正文中文引号用 “ ”。
+
+### 操作顺序
+
+1. **勘察（只读）**：`docx_scan.py` 拿段落模型与真实 `style_id`、字号；把 `word/media/*` 拼成 contact sheet 逐张看图，图注必须与画面一致。
+2. **填答/插入**：`docx_insert.py anchors / images / plan / run`，先 dry run 再执行；缺换行的粘连处插空段落；表格用 `doc_set_table_cells` 一次写完整张。
+3. **排版规范化**：复制 `assets/course-report.rules.json`，按勘察到的 `style_id`/`size_pt` 改 `match`，`docx_format.py --spec rules.json --dry-run` → `--out clean.docx`（`--inplace` 自动生成 `.bak`）。规则按内容特征匹配、幂等、不会误伤邻居。
+4. **双层校验**：`docx_verify.py clean.docx --spec rules.json --strict-stray` 必须退出 0；再用 `docx2pdf.ps1` + `pdf2png.py` 导出逐页 PNG，目视分页、图注位置、表格列宽、题干是否被误放大。
+5. **写回与复盘**：备份后写回，重新打开刷新预览；记录本次样式 id、匹配正则、误伤与修复。
+
+### 硬规则
+
+- 不用编辑器偏移做批量格式：每写一次，后面的偏移全部失效。
+- 不用 `range.end + 1`：跨过段落标记会注入字面量 `\r`（`&#13;`）并让后续坐标整体漂移。
+- 不用 `xml.etree.ElementTree` 重序列化 `document.xml`：会丢掉 `mc:Ignorable` 引用的前缀，Word 判定文件损坏。一律用 **lxml**，且只替换 `word/document.xml` 这一个 zip 条目，其余原样复制。
+- 不把编辑器 `save_file` 当作格式的最终写回：它会剪空段、丢段落标记 `rPr`、给表格单元格重套缩进。任何编辑器保存后都要重跑 `docx_verify.py`。
+- 不擅自改写截图或代码结果去“凑”题面；题目与代码/截图不符时停下来指出差异，由用户决定。
+- 题干与模板原文保持不动。
+
+动手前先读 [references/pitfalls.md](references/pitfalls.md)（五个真实踩过的坑与恢复次序）与 [references/formatting-workflow.md](references/formatting-workflow.md)（端到端流程、交付前自查清单）；编辑器工具清单见 [references/edsdk.md](references/edsdk.md)。文件被 WPS/Word 占用会 `PermissionError`，先 `close_file --force` 关闭会话再写回。
 
 ## 完成与核验
 
 1. **完整题面**：parse_template.py 的输出用于定位，截断的诊断文字不能代替完整题目。直接读取原 docx 的完整段落和嵌套表格，选择答题区，避开要求区的重复题面。
 2. **真实运行**：按实际要求注释重点代码；仅在题面明确要求时逐行注释。每题独立目录，避免同名类冲突。编译/运行失败先修复，不生成成功结果图。保存输入、命令与真实输出；验证预期结果和边界，不只看退出成功。
-3. **图与说明**：题注只标识图片，不能代替分析。每个有信息的截图或图表在下方说明具体功能/现象、关键逻辑/数值及支持的结论；连续分屏解释各自内容，避免重复整题概述。使用图片的完整新报告默认设 `require_image_explanations:true`，在每图 `explanation` 填写说明；无图报告无需启用，教师要求统一图组分析时遵循其版式并记录映射。shots.py 仅在允许排版图时使用；核对中文、可读性和版本一致性。实测报告按真实数据计算单位、误差和结论，不强套代码截图结构。
+3. **图与说明**：题注只标识图片，不能代替分析。每个有信息的截图或图表在下方说明具体功能/现象、关键逻辑/数值及支持的结论；连续分屏解释各自内容，避免重复整题概述。图注按画面实际内容命名、编号连贯，表注置于表格上方。使用图片的完整新报告默认设 `require_image_explanations:true`，在每图 `explanation` 填写说明；无图报告无需启用，教师要求统一图组分析时遵循其版式并记录映射。用户提供的图片和模板里已有的图片，都要逐张打开查看真实内容后再写说明，画面与代码版本不一致时请用户重新提供；shots.py 仅在允许排版图时使用；核对中文、可读性和版本一致性。实测报告按真实数据计算单位、误差和结论，不强套代码截图结构。
 4. **组装**：见 [references/content-schema.md](references/content-schema.md)。括号小数题号及 Part N 下的整数题号可自动识别；其他格式通过 `body` 和各题的 `anchor` 指定普通段落或表格位置。多段题面和子项完整保留，答案插在末段之后。
-5. **结构与证据检查**：检查所有题号、子项、填空表、封面、图片及感想；建立“题目要求→代码/数据→图片→说明→核验结论”的对应清单。逐图阅读说明，确认与画面相符，运行退出0不能代替结果正确，图片数量不能代替题目覆盖。默认必须填完识别出的题号；局部修订可设 `require_all:false`，不代表整份报告完成。缺少题号/答案/图片说明/定位、表格越界应中止。生成稿有标记，不能再当作插入器输入。
-6. **视觉检查**：导出 PDF 并逐页检查图文截断、图片过小、题注跨页和异常空白。可用环境提供的渲染器；本机 Word 可用时也可导出，只关闭自己新建的实例。无法完成渲染要说明，不宣称版式验证通过。
-7. **项目落盘**：将完成版、代码与真实证据保存到项目固定目录；保留原始报告，核对重要副本哈希，更新实验README和课程索引。工作稿引用改为项目内插图路径，避免依赖临时目录。最终链接优先指向项目正式交付，不能只交付Codex或WorkBuddy临时工作区文件。
+5. **排版规范化**：按上面「排版规范与工具链」跑 `docx_format.py`，确认图注/表注/标签/正文各自命中预期段落数；表格单元格不得被加缩进（否则第一列换行）。
+6. **结构与证据检查**：检查所有题号、子项、填空表、封面、图片及感想；建立“题目要求→代码/数据→图片→说明→核验结论”的对应清单。逐图阅读说明，确认与画面相符，运行退出0不能代替结果正确，图片数量不能代替题目覆盖。默认必须填完识别出的题号；局部修订可设 `require_all:false`，不代表整份报告完成。缺少题号/答案/图片说明/定位、表格越界应中止。生成稿有标记，不能再当作插入器输入。
+7. **视觉检查**：`docx_verify.py --strict-stray` 退出 0 只是 XML 层；再用 Word COM 导出 PDF（`docx2pdf.ps1`）并逐页 PNG（`pdf2png.py`）检查图文截断、图片过小、题注跨页、表格列宽、题干是否被误放大和异常空白。无法完成渲染要说明，不宣称版式验证通过。
+8. **项目落盘**：将完成版、代码与真实证据保存到项目固定目录；保留原始报告，核对重要副本哈希，更新实验README和课程索引。工作稿引用改为项目内插图路径，避免依赖临时目录。最终链接优先指向项目正式交付，不能只交付Codex或WorkBuddy临时工作区文件。
 
 ## 写作与证据
 
@@ -56,7 +113,7 @@ PowerShell 调用示例（先把变量设为实际路径）：
 - 遵守字数范围，默认接近下限，写具体理由和例子。正文中文引用用 “ ”，代码中的引号保持编程语法。
 - 不写夸张抒情，不编造本人配置环境、调试失败或修复过程；感想只讨论设计、数据与观察到的结果。
 - 提交日期优先按用户要求，默认当天并提醒实际提交日期变化时更新；教师评语、成绩和签字栏不得代填。
-- 过程图可用用户已有真实图；缺少时给具体待补清单。未经实际操作的图不能冒充 IDE 全屏、安装过程或仪器证据。
+- 过程图可用用户已有真实图；缺少时给具体待补清单（哪道题、需要什么画面）。不得生成、渲染或合成图片冒充真实截图、运行过程或仪器证据。
 
 ## 交付与复用
 
@@ -68,26 +125,16 @@ PowerShell 调用示例（先把变量设为实际路径）：
 & $reportPython "$reportSkill/scripts/validate_workflow.py"
 ```
 
-回归覆盖普通段落、不同 Part 编号、多段题面、嵌套表格、重复定位/填答、缺答案、缺图片、逐图说明顺序与缺说明拦截、越界及真实 Python 输入/失败退出。Java 等工具链仍需在相应报告上真实运行；NLP专用规则需在真实NLP任务上验证，不把Java回归称为NLP实验验证。更新后打包 SKILL.md、scripts、references 和 assets，不含 __pycache__、个人报告和临时日志。
+排版链路的隔离冒烟（造文档→副本→scan→format→verify，并断言原件未被改动）：
 
-## IDE 实时截图
+```powershell
+& $reportPython "$reportSkill/scripts/smoke_format.py"
+```
 
-按 [references/live-ide.md](references/live-ide.md) 执行真实界面运行与取证；仅明确允许排版图片时使用 shots.py。
+回归覆盖普通段落、不同 Part 编号、多段题面、嵌套表格、重复定位/填答、缺答案、缺图片、逐图说明顺序与缺说明拦截、越界及真实 Python 输入/失败退出。Java 等工具链仍需在相应报告上真实运行；NLP专用规则需在真实NLP任务上验证，不把Java回归称为NLP实验验证。排版脚本（`docx_format.py`/`docx_verify.py`）的回归需在真实 docx **副本**上验证，禁止拿教师原件做破坏性试验。更新后打包 SKILL.md、scripts、assets 和 references，不含 __pycache__、个人报告和临时日志。
 
-## doc-sorting 技巧：已有报告补全与排版
+## 用户提供图片与模板副本
 
-已有 DOCX 仅需补空、加图表题注、缩小字体、加粗标签、首行缩进或拆分连写段落时，走局部修订流程，不用 build_report.py 重建整篇。先读 [references/docx-editing.md](references/docx-editing.md)；涉及编辑器坐标、保存或 XML 修复时再读 [references/pitfalls.md](references/pitfalls.md)。
+按 [references/user-images.md](references/user-images.md) 执行：复制用户模板成副本并在副本上完成报告，图片由用户提供、逐张核实后写说明，缺图留待办；仅明确允许排版图片时使用 shots.py。
 
-- scripts/docx_scan.py 只读扫描结构；截图必须实际查看，补写内容与源码、运行证据一致。保留题面、图片、表格和已有正确答案。
-- 批量格式通过 scripts/docx_format.py 按内容规则修改 XML；使用 lxml 保留命名空间，不通过编辑器字符偏移批量改格式。规则第一条匹配生效，先特例后通用规则；题面不得落入正文通用规则。
-- 本地编辑器 SDK 可用时，scripts/docx_insert.py 按实时锚点降序插入；SDK 不可用时沿用已有文档工具或在副本上精确修改 OOXML，不能把 WorkBuddy SDK 当作 Codex 必备能力。
-- scripts/docx_verify.py 做结构与格式断言；PDF 逐页目视检查仍是交付门槛。编辑器保存后重新核验，不能假定保存往返保留 XML 格式。
-- [assets/course-report.rules.json](assets/course-report.rules.json) 与 [references/layout-spec.md](references/layout-spec.md) 是可调整的排版起点，教师模板和本次要求优先。图注放图下、表注放表上；图文同页时给图片段设置与下段同页，而非仅给图注设置该属性。
-
-打包同时包含 assets。新增 XML 格式工具需要 lxml；PDF 转 PNG 可选用 pypdfium2 或已安装的 Poppler。
-
-### 作为报告收尾步骤使用
-
-新建实验报告在 build_report.py 组装完成后，同样进入本节：扫描成稿 → 按需补图表题注和拆分连写段落 → 按模板规则规范字号、标签加粗及正文首行缩进 → XML 校验 → PDF 逐页核验 → 保存正式交付。无须修改的项目直接核验，不强套示例样式。图注不能替代逐图分析，补写必须依据真实代码、截图和运行记录。
-
-本版本将 experiment-report 与 [doc-sorting](https://github.com/icdi24/doc-sorting) 整合为一个技能；脚本、规则模板与参考文档已内置，无须另外调用 doc-sorting。展示名称为 experiment-report-skill2.0；技能标识使用合法的 `experiment-report-skill2-0`。
+按 [references/subject-templates/](references/subject-templates/README.md) 取用同科目的优秀往期报告作为版式与写法参考；没有对应科目模板时不虚构。

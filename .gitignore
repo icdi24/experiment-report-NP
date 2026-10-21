@@ -16,5 +16,10 @@ references/user-profile.local.md
 *.zip
 logs/
 output/
+# 排版链路产物
+*.bak
+*.tsv
+pages/
+rules.json
 .DS_Store
 Thumbs.db

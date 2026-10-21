@@ -1,13 +1,20 @@
-# 端到端流程
+# 排版端到端流程
+
+> 本文件是 experiment-report-v2 的**排版子流程**：在模板副本上完成填答后，用它做
+> 图注/表注/标签/正文缩进的规范化与双层校验。内容完整性与运行取证仍按 SKILL.md
+> 的「完成与核验」执行；排版硬规则与踩坑见 [pitfalls.md](pitfalls.md)，字号与
+> 缩进规格见 [layout-spec.md](layout-spec.md)。
 
 目标：把一份**已有图片与代码**的中文实验报告 / 课程报告，补全空缺文字与表格，
 加图注表注，并规范化排版，且**不损坏原有内容**。
 
+动手前确认操作对象是**副本**（`原始名-工作稿.docx`），教师原件保留不动。
+
 ## 阶段 0 — 勘察（只读）
 
 ```bash
-PY=python
-S=~/.workbuddy/skills/doc-sorting/scripts
+PY=python                                  # 用隔离环境里的解释器
+S=<本 skill 目录>/scripts                   # 例如 D:/实验报告skill/experiment-report-v2/scripts
 
 # 段落模型：文本 + 字号 + 加粗 + 对齐 + 缩进 + 是否含图
 $PY $S/docx_scan.py "D:/report.docx" > scan.tsv
@@ -68,7 +75,7 @@ $PY $S/docx_insert.py run  plan.json
 复制一份起步规则文件再改：
 
 ```bash
-cp ~/.workbuddy/skills/doc-sorting/assets/course-report.rules.json ./rules.json
+cp <本 skill 目录>/assets/course-report.rules.json ./rules.json
 # 改 match 里的 style_id / size_pt 以匹配本文档（先用 docx_scan.py 看真实值）
 $PY $S/docx_format.py "D:/report.docx" --spec rules.json --dry-run
 $PY $S/docx_format.py "D:/report.docx" --spec rules.json --out clean.docx

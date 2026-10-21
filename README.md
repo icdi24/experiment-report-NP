@@ -1,6 +1,11 @@
-# experiment-report-skill2.0
+# Experiment Report Skill v2（NP 版）
 
-用于按教师题面与模板完成、修订和核验实验报告的共享技能，包含Word填答、真实代码运行、日志排版及隔离回归脚本。支持Java、Python、C/C++、Go及NLP/机器学习报告流程。不会代为提交作业，也不能编造实测数据或操作截图。
+> 本副本以 `experiment-report-v2-NP` 为技能名安装在 `~/.workbuddy/skills/experiment-report-v2-NP`，
+> 已在 `references/subject-templates/Java程序设计/` 放入课程实验2的题面模板作为 Java 科目版式参考。
+
+用于按教师题面与模板完成、修订、排版和核验实验报告的共享技能：包含Word填答、真实代码运行、日志排版、中文排版规范化（图注/表注/首行缩进/字号/分段）与双层校验，以及隔离回归脚本。支持Java、Python、C/C++、Go及NLP/机器学习报告流程。默认在用户模板的副本上作答、实验图片由用户提供，不打开IDE现场截图。不会代为提交作业，也不能编造实测数据或操作截图。
+
+v2 在 v1 基础上融合了中文教学文档的排版整理能力（原 `doc-sorting`）：插入走编辑器 SDK、格式一律走 lxml 直改 `word/document.xml`、规则按内容匹配而非字符偏移、PDF→PNG 逐页目视核验。
 
 ## 安装
 
@@ -8,25 +13,40 @@
 
 ```powershell
 gh auth login
-git clone https://github.com/leo2197/experiment-report-skill.git "$HOME/.codex/skills/experiment-report"
-python -m pip install -r "$HOME/.codex/skills/experiment-report/requirements.txt"
+git clone https://github.com/leo2197/experiment-report-skill.git "$HOME/.codex/skills/experiment-report-v2"
+python -m pip install -r "$HOME/.codex/skills/experiment-report-v2/requirements.txt"
 ```
 
 若该目录已有自己的安装，先保留本地配置，并选择新的空目录检出；不要直接覆盖已有技能。也可先克隆到任意开发目录，再按Agent支持的方式安装或链接。WorkBuddy使用自己的skills目录。
 
-Python建议3.10或更新版本；Java等代码另需对应工具链。最终Word必须通过可用的Word或LibreOffice导出并逐页检查，截图渲染脚本不替代文档分页核验。
+Python建议3.10或更新版本；Java等代码另需对应工具链。排版链路另需 `lxml` 与 `pypdfium2`（`pip install -r requirements.txt`），分页检查用本机 Word COM 导出 PDF；截图渲染脚本不替代文档分页核验。
 
 ## 文件入口
 
 - `SKILL.md`：技能入口和执行要求。
 - `scripts/parse_template.py`：读取模板结构。
 - `scripts/runner.py`：实际编译/运行并保存输出。
-- `scripts/shots.py`、`scripts/render.py`：在用户允许时排版源码/日志图片，不能冒充IDE现场截图。
+- `scripts/shots.py`、`scripts/render.py`：在用户允许时排版源码/日志图片，标明为排版图，不能冒充真实运行截图。
 - `scripts/build_report.py`：保留模板并按内容配置插入答案、表格、图及说明。
-- `scripts/validate_workflow.py`：隔离回归。
-- `references/`：内容格式、目录规范、图文解释、NLP流程与现场截图规则。
+- `scripts/validate_workflow.py`：填答链路隔离回归。
+- `scripts/smoke_format.py`：排版链路隔离冒烟（造文档→副本→scan→format→verify，断言原件未被改动）。
+- `scripts/docx_scan.py`：只读段落模型（文本、字号、加粗、对齐、缩进、含图、近似偏移）。
+- `scripts/docx_insert.py`：锚点/图片解析 + 按 idx 降序的安全插入。
+- `scripts/docx_format.py`：规则驱动的 lxml 排版，`--dry-run`、`--inplace`（自动 `.bak`）、`--clear-stray-indent`。
+- `scripts/docx_verify.py`：XML 层断言，退出码把关写回。
+- `scripts/docx2pdf.ps1`、`scripts/pdf2png.py`：Word COM → PDF → 逐页 PNG 目视核验。
+- `scripts/edsdk_client.py`：定位并驱动本地 Office 编辑器 SDK。
+- `assets/course-report.rules.json`：排版规则起步模板（按文档实际的 `style_id`/`size_pt` 调整）。
+- `references/`：内容格式、目录规范、图文解释、NLP流程，用户提供图片与模板副本规则（`user-images.md`），中文排版规范（`layout-spec.md`）、端到端排版流程（`formatting-workflow.md`）、踩坑与恢复（`pitfalls.md`）、编辑器工具清单（`edsdk.md`）。
+- `references/subject-templates/`：分科目存放本人在该科目下的报告材料，作为同科目新报告的版式与写法参考。可放两类：题面模板/工作稿（提供版式骨架）与已完成的优秀报告（额外提供答法参考）。当前 `Java程序设计/` 已放入课程实验2的题面模板，并在 `格式要点.md` 记录了实测版式。
 
 共享版本不包含个人报告、数据、缓存或真实身份。个人资料可写入 `references/user-profile.local.md`，该文件不会进入Git；Agent在读共享说明后优先采用这个本地配置。本次用户提供的信息优先。
+
+## 版本说明
+
+- v2 = `experiment-report`（填答/运行取证/逐图说明/模板副本/用户提供图片/分科目参考模板）+ `doc-sorting`（中文教学文档排版整理）合并而成。
+- 排版侧沿用 doc-sorting 的核心纪律：插入走编辑器 SDK、批量格式走 lxml 直改 `word/document.xml`、规则按内容匹配而非字符偏移、PDF→PNG 逐页目视。
+- 合并时修正 `docx_scan.py` 在未指定 `--classify` 时打印 `rule` 列会 `KeyError` 的问题（改用 `r.get("rule", "")`）。
 
 ## 协作与验证
 
@@ -35,13 +55,9 @@ Python建议3.10或更新版本；Java等代码另需对应工具链。最终Wor
 ```powershell
 git pull --ff-only
 python scripts/validate_workflow.py
-git add SKILL.md scripts references README.md requirements.txt .gitignore
+git add SKILL.md scripts assets references README.md requirements.txt .gitignore
 git commit -m "Describe the skill change"
 git push
 ```
 
 两人同时修改时可使用各自分支与Pull Request。个人信息、报告、数据和临时日志留在本地，不加入仓库。NLP实测结果仍需在具体实验项目中验证，本技能的结构回归不代表任何模型实验已完成。
-
-已合并 icdi24/doc-sorting 的 DOCX 扫描、局部插入、XML 规则排版、结构校验与 Word/PDF 渲染工具。入口见 SKILL.md 的“已有报告补全与排版”；assets 为可调整规则模板。编辑器插入适配器需本地 WorkBuddy SDK，其他工具可独立使用。
-
-2.0 将 doc-sorting 作为已有报告修订流程和新报告的最终排版核验步骤。安装目录建议命名为 experiment-report-skill2-0，与 SKILL.md 标识一致。

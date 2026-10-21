@@ -264,7 +264,7 @@ def main(argv=None) -> int:
                     "Y" if r["bold"] else "",
                     r["align"] or "",
                     "IMG" if r["has_image"] else "",
-                    r["rule"],
+                    r.get("rule", ""),
                     ind,
                     r["text"][:110].replace("\t", " ").replace("\n", " "),
                 )

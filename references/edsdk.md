@@ -5,7 +5,7 @@
 
 ```bash
 PY=python   # 用隔离环境里的解释器
-S=~/.workbuddy/skills/doc-sorting/scripts
+S=<本 skill 目录>/scripts
 
 $PY $S/edsdk_client.py --where                    # edsdk.py 所在目录
 $PY $S/edsdk_client.py --pool                     # 打开的文件与 file_id
