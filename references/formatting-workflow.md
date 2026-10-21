@@ -1,9 +1,10 @@
 # 排版端到端流程
 
-> 本文件是 experiment-report-v2 的**排版子流程**：在模板副本上完成填答后，用它做
-> 图注/表注/标签/正文缩进的规范化与双层校验。内容完整性与运行取证仍按 SKILL.md
-> 的「完成与核验」执行；排版硬规则与踩坑见 [pitfalls.md](pitfalls.md)，字号与
-> 缩进规格见 [layout-spec.md](layout-spec.md)。
+> 本文件是 experiment-report-v3 的**排版子流程**：在模板副本上完成填答后，用它做
+> 图注/表注/小节标题/图片居中/正文缩进的规范化与双层校验。内容完整性与运行取证仍按
+> SKILL.md 的「完成与核验」执行；四节骨架与副标题见
+> [section-structure.md](section-structure.md)，排版硬规则与踩坑见
+> [pitfalls.md](pitfalls.md)，字号与缩进规格见 [layout-spec.md](layout-spec.md)。
 
 目标：把一份**已有图片与代码**的中文实验报告 / 课程报告，补全空缺文字与表格，
 加图注表注，并规范化排版，且**不损坏原有内容**。
@@ -70,6 +71,18 @@ $PY $S/docx_insert.py run  plan.json
 **补表格**：用 `doc_set_table_cells`，`cells: [{row, col, text}]`，
 一次性写完整张表。表注另用插入操作放在表格上方。
 
+**补小节骨架**：题面要求「程序截图 + 运行结果 + 文字说明」时，按
+[section-structure.md](section-structure.md) 给每个小问插入四节标题，
+并在分属不同类/文件的代码截图上方插入副标题。插入顺序（按 idx 降序执行）：
+
+```
+解题思路：  →  程序截图：  →  [副标题 → 图 → 图注]×N
+          →  运行结果：  →  [图 → 图注]×N
+          →  文字说明：  →  本节所有说明（按图号顺序）
+```
+
+说明文字不再跟在每张图下面，因此正文里不能写「上一图/下图」，必须写具体图号。
+
 ## 阶段 2 — 规范排版（XML 直改，坐标无关）
 
 复制一份起步规则文件再改：
@@ -87,13 +100,56 @@ $PY $S/docx_format.py "D:/report.docx" --spec rules.json --out clean.docx
 **中文文档常见的"内容段"特征**：`pStyle` 为某个正文样式 id，且首个 run 的
 `sz=21`（10.5pt）。用 `docx_scan.py` 先确认本文档的实际值，再写进 `match`。
 
+**图片居中**必须单列一条规则，并放在规则表**最前**（规则按顺序取第一个命中）：
+
+```json
+{ "name": "figure-block",
+  "match": { "has_image": true },
+  "format": { "align": "center", "clear_indent": true } }
+```
+
+小节标题与副标题另需两条（副标题要带首行缩进，所以排在正文规则之前）：
+
+```json
+{ "name": "section-heading",
+  "match": { "text_regex": "^(?:解题思路|程序截图|运行结果|文字说明)：$" },
+  "format": { "size_pt": 12, "bold": true, "align": "left", "clear_indent": true } },
+{ "name": "figure-subheading",
+  "match": { "text_in": ["Item 抽象类：", "CourseTest 测试类："] },
+  "format": { "size_pt": 10.5, "bold": true, "first_line_indent_chars": 2 } }
+```
+
+副标题文本随题目变化，`text_in` 写不下时改用 `text_regex`
+（例如 `^(?!解题思路|程序截图|运行结果|文字说明).{1,20}：$`），
+但要注意别把教师模板里原有的标签行也匹配进来。
+
+## 阶段 2.5 — 版面微调（图注与图片同页）
+
+XML 断言查不出分页，人工一页页数又容易漏。用 `tune_layout.py` 做闭环：
+
+```bash
+$PY $S/tune_layout.py --src 工作稿.docx --out 微调.docx --pdf tune.pdf \
+    --shrink-json shrink.json --rounds 5
+$PY $S/tune_layout.py --pdf tune.pdf --src 工作稿.docx --check-only   # 只检测
+```
+
+每轮：把 `shrink.json` 里的缩放系数应用到对应序号的图片（`wp:extent` 与 `a:ext`
+同步缩放）→ 导出 PDF → 按页比对「PDF 图片对象数 == 行首 `图 X-Y` 的图注数」。
+不相等就把下一页的第一张图缩小 5% 再重来（下限 0.85）。
+
+只认**行首**的 `图 X-Y`：正文里「与图 2-13 拼在一起」这类引用不算，否则图注数虚增、
+处处误报。页末标题孤行（页面最后一行是以「：`」结尾的短行）**只报告不自动改**——
+自动方案是加大段前距，会在页面中间留下空白豁口，需要人工判断是否接受。
+
+退出码：0 = 已收敛，1 = 轮次用尽仍有图注掉页。
+
 ## 阶段 3 — 校验（两层）
 
 ```bash
 # XML 层断言
 $PY $S/docx_verify.py clean.docx --spec rules.json --strict-stray
 # 目视层：Word 导出 PDF → 逐页 PNG
-powershell -ExecutionPolicy Bypass -File $S/docx2pdf.ps1 -Src clean.docx -Pdf clean.pdf
+#   powershell -ExecutionPolicy Bypass -File $S/docx2pdf.ps1 -Src clean.docx -Pdf clean.pdf
 $PY $S/pdf2png.py clean.pdf pages/
 ```
 
@@ -111,6 +167,12 @@ XML 断言查：每条规则的段落数量与格式、`mc:Ignorable` 前缀完�
 ## 交付前自查
 
 - [ ] 每张图下面都有图注，编号连贯，内容描述准确
+- [ ] **每页的图片数 == 该页的图注数**（`tune_layout.py --check-only` 退出 0）
+- [ ] 独占一行的图片已居中，没有被套首行缩进
+- [ ] 每个小问有四节标题（`解题思路：`/`程序截图：`/`运行结果：`/`文字说明：`），格式一致
+- [ ] 多张代码截图上方有副标题，副标题文本与画面里的类/文件一致
+- [ ] 说明文字集中在 `文字说明：` 下，正文里没有「上一图/下图」这类指代
+- [ ] 页末标题孤行已知会用户，且没有为消除它留下大片空白
 - [ ] 表注在表格上方，编号与正文引用一致
 - [ ] `程序截图：`/`运行结果：`/`文字说明：` 三个标签格式统一
 - [ ] 正文段落首行缩进 2 字符，题干**未**被改动

@@ -1,9 +1,9 @@
 ---
-name: experiment-report-v2-NP
-description: 根据教师题面和模板完成或修订实验报告，真实运行取证，逐图解释代码与结果，规范化中文排版（图注/表注/首行缩进/字号/分段），双层校验并保存唯一当前交付。用于 Java、Python、数据结构、NLP/机器学习及有真实数据的课程实验报告；不替用户提交作业。默认在用户模板的副本上作答，实验图片由用户提供，不打开 IDE 现场截图。触发语包括 补全实验报告、加图注、加表注、字体调小、正文缩进、首行缩进、加粗、该有的换行、排版、美化报告。
+name: experiment-report-v3-NP
+description: 根据教师题面和模板完成或修订实验报告，真实运行取证，逐图解释代码与结果，规范化中文排版（分节小标题/副标题/图注/表注/图片居中/首行缩进/字号/分段），双层校验并保存唯一当前交付。用于 Java、Python、数据结构、NLP/机器学习及有真实数据的课程实验报告；不替用户提交作业。默认在用户模板的副本上作答，实验图片由用户提供，不打开 IDE 现场截图。触发语包括 补全实验报告、加图注、加表注、加小标题、加副标题、图片居中、字体调小、正文缩进、首行缩进、加粗、该有的换行、排版、美化报告。
 ---
 
-# 实验报告 v2（NP 版）
+# 实验报告 v3（NP 版）
 
 保留老师的题面、分值、说明与版式，逐项填答并验证证据。实验图片由用户提供：先复制用户模板生成副本，所有填答都在副本上完成，原件保留；不打开 IDE、不做现场截图，也不用渲染图或排版图冒充真实截图。使用者信息与偏好见 references/user-profile.md；若存在 references/user-profile.local.md，优先读取本地配置。成绩由教师评定，不承诺满分。
 
@@ -67,6 +67,9 @@ PowerShell 调用示例（先把变量设为实际路径）：
 | 批量排版（字号/加粗/对齐/缩进） | `scripts/docx_format.py` | 按内容匹配、坐标无关、幂等 |
 | XML 层断言 | `scripts/docx_verify.py` | 退出码把关写回 |
 | 看真实分页 | `scripts/docx2pdf.ps1` → `scripts/pdf2png.py` | XML 看不出分页 |
+| 图注与图片同页 | `scripts/tune_layout.py` | 导出→检测→缩放的闭环 |
+
+`docx2pdf.ps1` 必须先 `Repaginate()` 再导出：同一份 docx 连续两次导出页数都可能不同，不重排就没法判断版面。
 
 ### 排版基线（中文实验报告）
 
@@ -75,13 +78,37 @@ PowerShell 调用示例（先把变量设为实际路径）：
 - 首行缩进必须同时写 `w:firstLineChars="200"` 和 `w:firstLine="420"`（10.5pt×2字符）；只写一个会在 WPS/LibreOffice 下退化成 0 缩进。
 - 补写文字的语气见 layout-spec.md → 语气：像学生本人写的，先思路、再关键 API/数据结构、最后运行结果说明；每段 3~6 句，正文中文引号用 “ ”。
 
+### 小节结构与层级
+
+题面出现「附上程序截图、运行结果截图和详细的文字说明」时，每个小问按四节组织，
+让读者一眼看清脉络（完整规格见 [references/section-structure.md](references/section-structure.md)）：
+
+| 顺序 | 标题 | 规格 |
+|---|---|---|
+| 1 | `解题思路：` | 12pt 加粗、左对齐、段前 10 磅 |
+| 2 | `程序截图：` | 同上 |
+| 3 | `运行结果：` | 同上 |
+| 4 | `文字说明：` | 同上，本节所有图的说明按图号集中排列 |
+
+- **二级副标题**：代码截图上方加 `类名或文件名：`（10.5pt 加粗、首行缩进 2 字符），
+  只在同节多张截图分属不同类/文件时使用。
+- **图片居中**：独占一行的图片段落 `align=center` 且清缩进；`has_image` 规则要放在
+  规则表**最前面**，否则会先被正文规则套上首行缩进。
+- **图注与图片同页**：图注 9pt 居中紧跟图片，图注后插一个 1pt 空段掐断
+  `keepNext` 链——不断链会把整节串成一条不可分页的长链，Word 会把整块推到下一页。
+- 说明文字集中到本节末尾后，正文里**禁止**写「上一图/下图」，一律写具体图号。
+- **硬限制**：教师模板用一个大表格当答题区时，`keepNext` / `keepLines` /
+  分页符在跨页单元格里**全部不生效**（对照测试确认过），只能靠缩小图片、
+  压缩表格或加段前距留空间；做不到的页末标题要如实告诉用户。
+
 ### 操作顺序
 
 1. **勘察（只读）**：`docx_scan.py` 拿段落模型与真实 `style_id`、字号；把 `word/media/*` 拼成 contact sheet 逐张看图，图注必须与画面一致。
 2. **填答/插入**：`docx_insert.py anchors / images / plan / run`，先 dry run 再执行；缺换行的粘连处插空段落；表格用 `doc_set_table_cells` 一次写完整张。
 3. **排版规范化**：复制 `assets/course-report.rules.json`，按勘察到的 `style_id`/`size_pt` 改 `match`，`docx_format.py --spec rules.json --dry-run` → `--out clean.docx`（`--inplace` 自动生成 `.bak`）。规则按内容特征匹配、幂等、不会误伤邻居。
 4. **双层校验**：`docx_verify.py clean.docx --spec rules.json --strict-stray` 必须退出 0；再用 `docx2pdf.ps1` + `pdf2png.py` 导出逐页 PNG，目视分页、图注位置、表格列宽、题干是否被误放大。
-5. **写回与复盘**：备份后写回，重新打开刷新预览；记录本次样式 id、匹配正则、误伤与修复。
+5. **版面微调**：`tune_layout.py --src … --out … --pdf …` 自动按页核对「图片数 == 图注数」，对掉页的图自动缩小重排；页末标题孤行只报告、由人工权衡是否用段前距推走。
+6. **写回与复盘**：备份后写回，重新打开刷新预览；记录本次样式 id、匹配正则、误伤与修复。
 
 ### 硬规则
 
@@ -91,8 +118,10 @@ PowerShell 调用示例（先把变量设为实际路径）：
 - 不把编辑器 `save_file` 当作格式的最终写回：它会剪空段、丢段落标记 `rPr`、给表格单元格重套缩进。任何编辑器保存后都要重跑 `docx_verify.py`。
 - 不擅自改写截图或代码结果去“凑”题面；题目与代码/截图不符时停下来指出差异，由用户决定。
 - 题干与模板原文保持不动。
+- 不要把「图→图注→说明」整节都设成 `keepNext`：跨页单元格里它不生效，正文里它会把整块推到下一页留下大片空白。只在「图 + 图注」这一组上用，并用 1pt 空段断链。
+- 不为了消除页末标题而堆大段前距：会在页面中间留下空白豁口。先缩小图片/压缩表格，仍不行就保留并向用户说明。
 
-动手前先读 [references/pitfalls.md](references/pitfalls.md)（五个真实踩过的坑与恢复次序）与 [references/formatting-workflow.md](references/formatting-workflow.md)（端到端流程、交付前自查清单）；编辑器工具清单见 [references/edsdk.md](references/edsdk.md)。文件被 WPS/Word 占用会 `PermissionError`，先 `close_file --force` 关闭会话再写回。
+动手前先读 [references/pitfalls.md](references/pitfalls.md)（真实踩过的坑与恢复次序）、[references/section-structure.md](references/section-structure.md)（四节骨架、副标题、图片居中与图注同页处理）与 [references/formatting-workflow.md](references/formatting-workflow.md)（端到端流程、交付前自查清单）；编辑器工具清单见 [references/edsdk.md](references/edsdk.md)。文件被 WPS/Word 占用会 `PermissionError`，先 `close_file --force` 关闭会话再写回。
 
 ## 完成与核验
 
@@ -102,7 +131,7 @@ PowerShell 调用示例（先把变量设为实际路径）：
 4. **组装**：见 [references/content-schema.md](references/content-schema.md)。括号小数题号及 Part N 下的整数题号可自动识别；其他格式通过 `body` 和各题的 `anchor` 指定普通段落或表格位置。多段题面和子项完整保留，答案插在末段之后。
 5. **排版规范化**：按上面「排版规范与工具链」跑 `docx_format.py`，确认图注/表注/标签/正文各自命中预期段落数；表格单元格不得被加缩进（否则第一列换行）。
 6. **结构与证据检查**：检查所有题号、子项、填空表、封面、图片及感想；建立“题目要求→代码/数据→图片→说明→核验结论”的对应清单。逐图阅读说明，确认与画面相符，运行退出0不能代替结果正确，图片数量不能代替题目覆盖。默认必须填完识别出的题号；局部修订可设 `require_all:false`，不代表整份报告完成。缺少题号/答案/图片说明/定位、表格越界应中止。生成稿有标记，不能再当作插入器输入。
-7. **视觉检查**：`docx_verify.py --strict-stray` 退出 0 只是 XML 层；再用 Word COM 导出 PDF（`docx2pdf.ps1`）并逐页 PNG（`pdf2png.py`）检查图文截断、图片过小、题注跨页、表格列宽、题干是否被误放大和异常空白。无法完成渲染要说明，不宣称版式验证通过。
+7. **视觉检查**：`docx_verify.py --strict-stray` 退出 0 只是 XML 层；再用 Word COM 导出 PDF（`docx2pdf.ps1`，先 `Repaginate`）并逐页 PNG（`pdf2png.py`）检查图文截断、图片过小、题注跨页、表格列宽、题干是否被误放大和异常空白；再用 `tune_layout.py` 按页核对「图片数 == 图注数」，并查看页末标题孤行。无法完成渲染要说明，不宣称版式验证通过。
 8. **项目落盘**：将完成版、代码与真实证据保存到项目固定目录；保留原始报告，核对重要副本哈希，更新实验README和课程索引。工作稿引用改为项目内插图路径，避免依赖临时目录。最终链接优先指向项目正式交付，不能只交付Codex或WorkBuddy临时工作区文件。
 
 ## 写作与证据

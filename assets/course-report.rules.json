@@ -1,13 +1,23 @@
 {
   "_notes": [
-    "起步规则模板：中文课程/实验报告的图注、表注、小节标签与正文排版。",
+    "起步规则模板：中文课程/实验报告的图注、表注、小节标题、截图副标题与正文排版。",
     "用前先跑 docx_scan.py 看本文档的真实 style_id 与字号，改掉下面 body 规则里的",
     "style_id 和 size_pt —— 不同模板的正文样式 id 不同（本文档示例为 00000e）。",
-    "规则按顺序取第一个命中的，所以越具体的规则要放越前面。",
-    "默认 base_pt=10.5 用于换算 firstLine twips（20 * 字符数 * base_pt）。"
+    "规则按顺序取第一个命中的，所以越具体的规则要放越前面：",
+    "  figure-block 必须排第一，否则图片段落会先被正文规则套上首行缩进而不再居中；",
+    "  section-heading / figure-subheading 也要排在 body 之前。",
+    "figure-subheading 的 text_in 是占位示例，按本次报告的副标题文本替换；",
+    "数量多时改用 text_regex（注意不要把模板自带的标签行也匹配进来）。",
+    "默认 base_pt=10.5 用于换算 firstLine twips（20 * 字符数 * base_pt）。",
+    "小节结构与「图注与图片同页」的完整做法见 references/section-structure.md。"
   ],
   "defaults": { "base_pt": 10.5 },
   "rules": [
+    {
+      "name": "figure-block",
+      "match": { "has_image": true },
+      "format": { "align": "center", "clear_indent": true }
+    },
     {
       "name": "figure-caption",
       "match": { "text_regex": "^图\\s*\\d+-\\d+" },
@@ -19,9 +29,14 @@
       "format": { "size_pt": 9, "bold": true, "align": "center", "clear_indent": true }
     },
     {
-      "name": "label",
-      "match": { "text_in": ["程序截图：", "运行结果：", "文字说明："] },
-      "format": { "size_pt": 12, "bold": true, "clear_indent": true }
+      "name": "section-heading",
+      "match": { "text_in": ["解题思路：", "程序截图：", "运行结果：", "文字说明："] },
+      "format": { "size_pt": 12, "bold": true, "align": "left", "clear_indent": true }
+    },
+    {
+      "name": "figure-subheading",
+      "match": { "text_in": ["Item 抽象类：", "CourseTest 测试类："] },
+      "format": { "size_pt": 10.5, "bold": true, "first_line_indent_chars": 2 }
     },
     {
       "name": "body",

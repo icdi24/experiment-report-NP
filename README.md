@@ -1,11 +1,13 @@
-# Experiment Report Skill v2（NP 版）
+# Experiment Report Skill v3（NP 版）
 
-> 本副本以 `experiment-report-v2-NP` 为技能名安装在 `~/.workbuddy/skills/experiment-report-v2-NP`，
+> 本副本以 `experiment-report-v3-NP` 为技能名安装在 `~/.workbuddy/skills/experiment-report-v3-NP`，
 > 已在 `references/subject-templates/Java程序设计/` 放入课程实验2的题面模板作为 Java 科目版式参考。
 
-用于按教师题面与模板完成、修订、排版和核验实验报告的共享技能：包含Word填答、真实代码运行、日志排版、中文排版规范化（图注/表注/首行缩进/字号/分段）与双层校验，以及隔离回归脚本。支持Java、Python、C/C++、Go及NLP/机器学习报告流程。默认在用户模板的副本上作答、实验图片由用户提供，不打开IDE现场截图。不会代为提交作业，也不能编造实测数据或操作截图。
+用于按教师题面与模板完成、修订、排版和核验实验报告的共享技能：包含Word填答、真实代码运行、日志排版、中文排版规范化（**分节小标题/截图副标题/图片居中**/图注/表注/首行缩进/字号/分段）与双层校验，以及隔离回归脚本。支持Java、Python、C/C++、Go及NLP/机器学习报告流程。默认在用户模板的副本上作答、实验图片由用户提供，不打开IDE现场截图。不会代为提交作业，也不能编造实测数据或操作截图。
 
 v2 在 v1 基础上融合了中文教学文档的排版整理能力（原 `doc-sorting`）：插入走编辑器 SDK、格式一律走 lxml 直改 `word/document.xml`、规则按内容匹配而非字符偏移、PDF→PNG 逐页目视核验。
+
+**v3 新增**：针对「附上程序截图、运行结果截图和详细的文字说明」这类题面的**小节结构规范**（每个小问四节 + 截图二级副标题 + 图片居中 + 说明集中到本节末尾），以及「图注必须与图片同页」的自动化处理（`tune_layout.py`）和为 Word 导出加的确定性重排（`docx2pdf.ps1` 先 `Repaginate`）。
 
 ## 安装
 
@@ -13,8 +15,8 @@ v2 在 v1 基础上融合了中文教学文档的排版整理能力（原 `doc-s
 
 ```powershell
 gh auth login
-git clone https://github.com/leo2197/experiment-report-skill.git "$HOME/.codex/skills/experiment-report-v2"
-python -m pip install -r "$HOME/.codex/skills/experiment-report-v2/requirements.txt"
+git clone https://github.com/leo2197/experiment-report-skill.git "$HOME/.codex/skills/experiment-report-v3-NP"
+python -m pip install -r "$HOME/.codex/skills/experiment-report-v3-NP/requirements.txt"
 ```
 
 若该目录已有自己的安装，先保留本地配置，并选择新的空目录检出；不要直接覆盖已有技能。也可先克隆到任意开发目录，再按Agent支持的方式安装或链接。WorkBuddy使用自己的skills目录。
@@ -34,10 +36,11 @@ Python建议3.10或更新版本；Java等代码另需对应工具链。排版链
 - `scripts/docx_insert.py`：锚点/图片解析 + 按 idx 降序的安全插入。
 - `scripts/docx_format.py`：规则驱动的 lxml 排版，`--dry-run`、`--inplace`（自动 `.bak`）、`--clear-stray-indent`。
 - `scripts/docx_verify.py`：XML 层断言，退出码把关写回。
-- `scripts/docx2pdf.ps1`、`scripts/pdf2png.py`：Word COM → PDF → 逐页 PNG 目视核验。
+- `scripts/docx2pdf.ps1`、`scripts/pdf2png.py`：Word COM → PDF → 逐页 PNG 目视核验（导出前先 `Repaginate()`，保证分页可复现）。
+- `scripts/tune_layout.py`：版面微调闭环——按页比对「图片数 == 图注数」，对掉页的图自动缩小重排；页末标题孤行只报告。
 - `scripts/edsdk_client.py`：定位并驱动本地 Office 编辑器 SDK。
 - `assets/course-report.rules.json`：排版规则起步模板（按文档实际的 `style_id`/`size_pt` 调整）。
-- `references/`：内容格式、目录规范、图文解释、NLP流程，用户提供图片与模板副本规则（`user-images.md`），中文排版规范（`layout-spec.md`）、端到端排版流程（`formatting-workflow.md`）、踩坑与恢复（`pitfalls.md`）、编辑器工具清单（`edsdk.md`）。
+- `references/`：内容格式、目录规范、图文解释、NLP流程，用户提供图片与模板副本规则（`user-images.md`），中文排版规范（`layout-spec.md`）、**小节结构与层级（`section-structure.md`）**、端到端排版流程（`formatting-workflow.md`）、踩坑与恢复（`pitfalls.md`）、编辑器工具清单（`edsdk.md`）。
 - `references/subject-templates/`：分科目存放本人在该科目下的报告材料，作为同科目新报告的版式与写法参考。可放两类：题面模板/工作稿（提供版式骨架）与已完成的优秀报告（额外提供答法参考）。当前 `Java程序设计/` 已放入课程实验2的题面模板，并在 `格式要点.md` 记录了实测版式。
 
 共享版本不包含个人报告、数据、缓存或真实身份。个人资料可写入 `references/user-profile.local.md`，该文件不会进入Git；Agent在读共享说明后优先采用这个本地配置。本次用户提供的信息优先。
@@ -47,6 +50,14 @@ Python建议3.10或更新版本；Java等代码另需对应工具链。排版链
 - v2 = `experiment-report`（填答/运行取证/逐图说明/模板副本/用户提供图片/分科目参考模板）+ `doc-sorting`（中文教学文档排版整理）合并而成。
 - 排版侧沿用 doc-sorting 的核心纪律：插入走编辑器 SDK、批量格式走 lxml 直改 `word/document.xml`、规则按内容匹配而非字符偏移、PDF→PNG 逐页目视。
 - 合并时修正 `docx_scan.py` 在未指定 `--classify` 时打印 `rule` 列会 `KeyError` 的问题（改用 `r.get("rule", "")`）。
+- v3 = v2 + 小节结构规范 + 版面闭环。新增内容：
+  - `references/section-structure.md`：每个小问固定四节（`解题思路：`/`程序截图：`/`运行结果：`/`文字说明：`，12pt 加粗、段前 10 磅）；多张代码截图上方加二级副标题（`类名或文件名：`，10.5pt 加粗、首行缩进 2 字符）；说明文字集中到本节末尾，正文禁用「上一图/下图」。
+  - **图片居中**：`has_image` 规则排最前，`align=center` + `clear_indent`（此前图片会继承正文的首行缩进而偏左）。
+  - **图注与图片同页**：图片段与图注段各带 `keepNext`，图注后插 1pt 空段掐断链（不断链会把整节串成不可分页的长块，导致整页留白）。
+  - 新坑两条（写入 `pitfalls.md`）：① 跨页表格单元格里 `keepNext`/`keepLines`/分页符**全都不生效**（对照测试确认），只能缩小图片、压缩表格或加段前距；② 同一 docx 连续两次导出页数不同，必须先 `Repaginate()` 再 `SaveAs`。
+  - `scripts/tune_layout.py`：导出→检测→缩放的闭环；只认**行首**的 `图 X-Y`（避免正文引用虚增图注数），页末标题孤行只报告。
+  - `scripts/docx2pdf.ps1`：改为非只读打开 + 两次 `Repaginate()`；脚本保持 ASCII（PS 5.1 把无 BOM 脚本按 ANSI 读，中文注释会破坏解析）。
+  - `assets/course-report.rules.json`：补 `figure-block`/`section-heading`/`figure-subheading` 三条规则，并说明顺序要求。
 
 ## 协作与验证
 

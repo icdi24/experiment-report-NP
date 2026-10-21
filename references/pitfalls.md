@@ -1,4 +1,4 @@
-# 血泪教训：本类任务的五个致命坑
+# 血泪教训：本类任务真实踩过的坑
 
 以下每一条都在真实文档上**造成过损坏**，不是理论风险。
 
@@ -79,6 +79,50 @@ OOXML 校验失败。
 **对策**：改用本机 Word 导出 PDF 再栅格化——
 `docx2pdf.ps1`（Word COM，17 = wdFormatPDF）→ `pdf2png.py`（pypdfium2）。
 这也是唯一能看到**真实分页**的办法，XML 断言看不出分页和表格列宽。
+
+## 5. 跨页表格单元格里，Word 不执行任何分页控制
+
+**现象**：教师模板常把答题区做成一个 1×1（或 1×N）的大表格。给「图片段 + 图注段」
+都加了 `w:keepNext`，图注照样掉到下一页；换成 `w:keepLines`、`w:pageBreakBefore`
+甚至 `<w:br w:type="page"/>`，**全都无效**。
+
+**根因**：Word 只在**正文级**段落（body 的直接子段落）上执行这些分页属性；
+放在会跨页的表格单元格里时，单元格被当作一个整体块处理，块内的 keepNext
+不参与分页决策。对照测试：同样两个段落放在 body 下 keepNext 正常生效，
+挪进单元格立刻失效。
+
+**对策**（按优先级）：
+
+1. **缩小图片**：`wp:extent` 与 `a:ext` 的 `cx`/`cy` 同步乘同一系数，先试 0.9，不低于 0.85
+2. **压缩表格**：加宽 `w:tblW`、单元格字号降到 9pt、行高 `w:trHeight w:valRule="exact"`，
+   6×6 的填空矩阵通常就能整张落在一页内
+3. **给页底标题加段前距**，把它整行推到下一页顶部——**只在产生的空白 < 40 磅时采用**
+4. 都不划算就保留页末标题，并在交付说明里如实告诉用户
+
+判断有没有修好不能靠 XML：用 `tune_layout.py` 按页比对「PDF 图片对象数 == 图注数」。
+
+## 6. 同一份 docx 连续两次导出 PDF，页数不一样
+
+**现象**：`docx2pdf.ps1` 连跑两次，一份 35 页一份 39 页；按「第 N 页有什么」
+做的版面判断全部失真。
+
+**根因**：Word 打开文档后的第一次分页是**估算**的（为了快速显示），
+`SaveAs` 可能就按这个估算结果导出。
+
+**对策**：导出前显式重排，并**以非只读方式**打开（只读文档不能 Repaginate）：
+
+```powershell
+$doc = $word.Documents.Open($Src, $false, $false)   # 第 3 个参数必须是 $false
+$doc.Repaginate(); Start-Sleep -Milliseconds 400; $doc.Repaginate()
+$doc.SaveAs([ref]$Pdf, [ref]17)                     # 17 = wdFormatPDF
+```
+
+配套注意：`.ps1` 文件保持 **ASCII**（或带 BOM 的 UTF-8）。Windows PowerShell 5.1
+把无 BOM 的脚本按 ANSI 读，中文注释会变成乱码并可能破坏解析
+（表现为「不能对 Null 值表达式调用方法」这类莫名报错）。
+
+Python 侧捕获 PowerShell 输出时要 `errors="replace"`：中文 Windows 的控制台是 GBK，
+用严格 UTF-8 解码会抛 `UnicodeDecodeError`，把成功的一次导出误判成失败。
 
 ## 附：中文路径与参数编码
 
