@@ -12,7 +12,12 @@ v2 在 v1 基础上融合了中文教学文档的排版整理能力（原 `doc-s
 **v3.1 新增**：文风与降 AI 收口。
 - `references/student-voice.md`：补写文字按"学生本人写的"来写——有主语、长句短句交错、按做事顺序、承认取舍、带具体数值；禁用 AI 套话；三条底线（不编造经历、不润色掉术语与数值、不抒情夸大）。
 - `scripts/voice_check.py`：只读文风体检，9 项指标（句长 CV、虚词密度、段落长度 CV、段首重复率、AI 高频短语、标点指纹、个人声音占比、具体数字、模板套话开头），自动排除题干/图注/表注/标题/表格单元，输出"最可疑的段落"排序。
-- 收口阶段调用本地 **aigc-shed** 技能降 AIGC，并给出保护清单与"改写后必须复检 `voice_check.py` + `docx_verify.py` + `tune_layout.py --check-only`"的要求（改文字会连锁换页）。
+- 收口阶段调用本地 **aigc-shed** 技能降 AIGC，并给出保护清单与"改写后必须复检 `aigc_diff.py` + `voice_check.py` + `docx_verify.py` + `tune_layout.py --check-only`"的要求（改文字会连锁换页）。
+
+**v3.2 新增**：降 AI 的工程化做法（在 39 页 53 图的 Java 实验报告上实测通过，改写后页数与图注同页关系完全不变）。
+- `scripts/aigc_diff.py`：降 AI 前后对比 + **保护清单双向校验**——段落数、英文标识符、数字、图表号既不能丢也不能多（多一个 `public` 同样算错）。可直接比对两个 `content.py` 内容模块，退出码 0 = 通过。
+- 批量改写用 **AST 级精确改写**（`ast` 取字面量源码区间、按起点倒序替换），不用编辑器坐标；`col_offset` 是 UTF-8 字节偏移。
+- **字数变化控制在 ±2% 以内**：只改标点与句序、不增删信息，避免行数变化引发分页连锁换页。提句长 CV 的手法是拆长句 + 段首补 5~9 字短句。
 
 ## 安装
 
@@ -44,6 +49,7 @@ Python建议3.10或更新版本；Java等代码另需对应工具链。排版链
 - `scripts/docx2pdf.ps1`、`scripts/pdf2png.py`：Word COM → PDF → 逐页 PNG 目视核验（导出前先 `Repaginate()`，保证分页可复现）。
 - `scripts/tune_layout.py`：版面微调闭环——按页比对「图片数 == 图注数」，对掉页的图自动缩小重排；页末标题孤行只报告。
 - `scripts/voice_check.py`：文风体检（只读）——9 项机器味指标 + 最可疑段落排序，退出码 0/1/2。
+- `scripts/aigc_diff.py`：降 AI 前后对比（只读）+ 保护清单双向校验，退出码 0 = 保护清单通过。
 - `scripts/edsdk_client.py`：定位并驱动本地 Office 编辑器 SDK。
 - `assets/course-report.rules.json`：排版规则起步模板（按文档实际的 `style_id`/`size_pt` 调整）。
 - `references/`：内容格式、目录规范、图文解释、NLP流程，用户提供图片与模板副本规则（`user-images.md`），中文排版规范（`layout-spec.md`）、**小节结构与层级（`section-structure.md`）**、端到端排版流程（`formatting-workflow.md`）、踩坑与恢复（`pitfalls.md`）、编辑器工具清单（`edsdk.md`）。
@@ -69,6 +75,10 @@ Python建议3.10或更新版本；Java等代码另需对应工具链。排版链
   - `scripts/voice_check.py`：只读体检脚本。中文并列排比无法可靠自动判定（实测误报率极高），故只保留"模板套话开头"等硬信号，评价性排比靠人看。
   - `SKILL.md`：操作顺序插入「阶段 3 文风体检」与「阶段 7 降 AI 收口」，并写明"先定文本再定版面"。
   - 新坑两条（写入 `pitfalls.md`）：① 排版定稿后再改文字（含降 AI）会连锁换页，必须复检；② 中文三连排比无法自动判定。
+- v3.2 = v3.1 + 降 AI 的工程化做法（本次在 39 页 53 图的 Java 实验报告上实测通过）。新增内容：
+  - `scripts/aigc_diff.py`：降 AI 前后对比 + **保护清单双向校验**（段落数 / 英文标识符 / 数字 / 图表号既不能丢也不能多），可直接比对两个 `content.py` 内容模块，退出码 0 = 通过。
+  - `references/student-voice.md` 末节新增「批量改写的工程做法」：**AST 级精确改写**（`ast` 取字面量源码区间、倒序替换；`col_offset` 是 UTF-8 字节偏移）、**字数变化控制在 ±2%**（只改标点与句序）、提句长 CV 的手法（拆长句 + 段首补短句）。
+  - `pitfalls.md` 新增第 9~11 条：AI 模式判定必须逐项排除正当用法（字段名/机构名/方法名列举、单次"所以"、动词"比较"、"类/类型/对象"、表格答案值 `NO`）；批量改写用 AST 而非编辑器坐标（含 `KeyError: <ast.Constant>` 的坑）；保护清单必须双向比对，且"具体化"不能新增原文没有的技术事实。
 
 ## 协作与验证
 

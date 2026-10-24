@@ -116,3 +116,42 @@
 
 改写后必须核对：图注编号仍连续、说明里的数值与截图一致、页数与图注同页
 （`tune_layout.py --check-only` 退出 0）。
+
+## 批量改写的工程做法（实测有效）
+
+对已经在内容脚本（`content.py` 之类）里成文的大批段落，**不要**用编辑器的
+逐段坐标替换——段落一多，坐标必然漂移。正确做法是**AST 级精确改写**：
+
+```python
+import ast
+tree = ast.parse(src)
+for node in tree.body:
+    if isinstance(node, ast.Assign) and node.targets[0].id == "FIG":
+        for key, tup in zip(node.value.keys, node.value.values):
+            for i, el in enumerate(tup.elts[1].elts):   # 第二个元素是说明列表
+                # el.lineno / el.col_offset / el.end_lineno / el.end_col_offset
+                # 就是该字面量在源码里的精确区间
+```
+
+按**倒序**（起点从大到小）替换，改前面的偏移不会影响后面的坐标。
+`ast` 的 `col_offset` 是 UTF-8 **字节**偏移，换行拼接的多行字面量要靠它切。
+
+### 字数必须持平
+
+改写前后**总字数变化控制在 ±2% 以内**，否则行数变化会让分页连锁换页
+（见 pitfalls.md 第 7 条：只加一句话就可能让后面 3 页换页并出现图注跨页）。
+做法是：**只改标点与句序，不增删信息**——把长句拆成两句、在段首补一个
+5~9 字的短句、把"因此/所以"换成内容衔接，字数几乎不动，但句长 CV 立刻上去。
+
+### 改写后必跑的三件事
+
+```powershell
+python scripts/aigc_diff.py --before 改写前的content.py --after 改写后的content.py
+# 退出码 0 = 保护清单通过（段落数/英文标识符/数字/图表号全部一致）
+python scripts/voice_check.py --src 工作稿.docx --out voice.md
+python scripts/tune_layout.py --pdf 工作稿.pdf --src 工作稿.docx --check-only
+```
+
+`aigc_diff.py` 的保护清单校验是**双向**的：标识符、数字、图表号既不能丢，
+也不能多——多一个"public"也算错，因为那说明改写动了不该动的表述。
+（表格里填的答案值 `NO` 要排除，它不是标识符。）

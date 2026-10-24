@@ -1,12 +1,16 @@
 ---
 name: experiment-report-v3-NP
-description: v3.1 根据教师题面和模板完成或修订实验报告，真实运行取证，逐图解释代码与结果，规范化中文排版（分节小标题/副标题/图注/表注/图片居中/首行缩进/字号/分段），按学生本人语气写作并做机器味体检，收口阶段调用 aigc-shed 降 AIGC 后复检，双层校验并保存唯一当前交付。用于 Java、Python、数据结构、NLP/机器学习及有真实数据的课程实验报告；不替用户提交作业。默认在用户模板的副本上作答，实验图片由用户提供，不打开 IDE 现场截图。触发语包括 补全实验报告、加图注、加表注、加小标题、加副标题、图片居中、字体调小、正文缩进、首行缩进、加粗、该有的换行、排版、美化报告、写得像学生写的、学生腔、文风、去AI味、降AIGC、降AI率、过查重。
+description: v3.2 根据教师题面和模板完成或修订实验报告，真实运行取证，逐图解释代码与结果，规范化中文排版（分节小标题/副标题/图注/表注/图片居中/首行缩进/字号/分段），按学生本人语气写作并做机器味体检，收口阶段调用 aigc-shed 降 AIGC 后按保护清单双向校验并复检排版与分页，双层校验并保存唯一当前交付。用于 Java、Python、数据结构、NLP/机器学习及有真实数据的课程实验报告；不替用户提交作业。默认在用户模板的副本上作答，实验图片由用户提供，不打开 IDE 现场截图。触发语包括 补全实验报告、加图注、加表注、加小标题、加副标题、图片居中、字体调小、正文缩进、首行缩进、加粗、该有的换行、排版、美化报告、写得像学生写的、学生腔、文风、去AI味、降AIGC、降AI率、过查重。
 ---
 
-# 实验报告 v3.1（NP 版）
+# 实验报告 v3.2（NP 版）
 
 > v3.1 相对 v3 增加：**文风学生化**（`references/student-voice.md` + `scripts/voice_check.py`）
 > 与**降 AI 收口**（收尾调用本地 aigc-shed 技能，改写后必须复检排版与分页）。
+>
+> v3.2 相对 v3.1 增加：**降 AI 的工程化做法**——`scripts/aigc_diff.py` 做前后对比与
+> **保护清单双向校验**（标识符/数字/图表号既不能丢也不能多），批量改写用 AST 级精确改写、
+> 字数变化控制在 ±2% 以内以免连锁换页（详见 references/student-voice.md 末节与 pitfalls.md 第 9~11 条）。
 
 保留老师的题面、分值、说明与版式，逐项填答并验证证据。实验图片由用户提供：先复制用户模板生成副本，所有填答都在副本上完成，原件保留；不打开 IDE、不做现场截图，也不用渲染图或排版图冒充真实截图。使用者信息与偏好见 references/user-profile.md；若存在 references/user-profile.local.md，优先读取本地配置。成绩由教师评定，不承诺满分。
 
@@ -72,6 +76,7 @@ PowerShell 调用示例（先把变量设为实际路径）：
 | 看真实分页 | `scripts/docx2pdf.ps1` → `scripts/pdf2png.py` | XML 看不出分页 |
 | 图注与图片同页 | `scripts/tune_layout.py` | 导出→检测→缩放的闭环 |
 | 文风体检（机器味） | `scripts/voice_check.py` | 只读扫描，量化"像不像学生写的" |
+| 降 AI 前后对比 + 保护清单 | `scripts/aigc_diff.py` | 双向校验，退出码 0 = 通过 |
 
 `docx2pdf.ps1` 必须先 `Repaginate()` 再导出：同一份 docx 连续两次导出页数都可能不同，不重排就没法判断版面。
 
@@ -186,18 +191,30 @@ PowerShell 调用示例（先把变量设为实际路径）：
 - 四节标题与二级副标题文字（`解题思路：`、`Complex 类：`）
 - 题干原文、封面信息与提交时间
 
-**改写后必须复检三件事**（这一步最容易漏）：
+**改写后必须复检四件事**（这一步最容易漏）：
 
 ```powershell
+& $reportPython "$reportSkill/scripts/aigc_diff.py" --before 改写前.py --after 改写后.py
 & $reportPython "$reportSkill/scripts/voice_check.py" --src 工作稿.docx --out voice.md
 & $reportPython "$reportSkill/scripts/docx_verify.py" 工作稿.docx --spec rules.json --strict-stray
 & $reportPython "$reportSkill/scripts/tune_layout.py" --pdf 工作稿.pdf --src 工作稿.docx --check-only
 ```
 
+第一项是**保护清单的双向校验**：段落数、英文标识符、数字、图表号既不能丢，
+也不能多——多一个 `public` 同样算错（`aigc_diff.py` 退出 0 才算通过，
+它也能直接比对两个 `content.py` 内容模块，比 docx 更精确）。
+
 原因：改写必然改变段落行数，**行数一变分页就连锁变化**。实测在 39 页 53 图的报告里
 只加一句（+1 行）就让后面 3 页连锁换页、出现 2 处图注跨页。改完不重跑
 `tune_layout.py`，等于把已经调好的版面重新打乱。若复检出现新的掉页，
 按第 6 步迭代；迭代不收敛就保留页末标题并如实说明（见 pitfalls.md 第 5 节）。
+
+**改写工程要点**（实测有效，详见 [references/student-voice.md](references/student-voice.md) 末节）：
+
+- 段落多时用 **AST 级精确改写**（`ast` 拿字面量源码区间、倒序替换），别用编辑器坐标
+- **字数变化控制在 ±2% 以内**：只改标点与句序、不增删信息，避免行数变化引发换页
+- 提句长 CV 的手法是**拆长句 + 段首补 5~9 字短句**，字数几乎不动
+- 具体化**不能新增原文没有的技术事实**（如凭空写出字段名），保护清单校验会当场抓住
 
 若用户没有提出降 AIGC，默认**不主动**跑 aigc-shed——它针对论文场景设计，
 会引入口语插入语与"合理不完美"的痕迹，未必适合每份课程报告。
