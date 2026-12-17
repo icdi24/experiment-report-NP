@@ -3,7 +3,7 @@
 > 本副本以 `experiment-report-v3-NP` 为技能名安装在 `~/.workbuddy/skills/experiment-report-v3-NP`，
 > 已在 `references/subject-templates/Java程序设计/` 放入课程实验2的题面模板作为 Java 科目版式参考。
 
-用于按教师题面与模板完成、修订、排版和核验实验报告的共享技能：包含Word填答、真实代码运行、日志排版、中文排版规范化（**分节小标题/截图副标题/图片居中**/图注/表注/首行缩进/字号/分段）与双层校验，以及隔离回归脚本。支持Java、Python、C/C++、Go及NLP/机器学习报告流程。默认在用户模板的副本上作答、实验图片由用户提供，不打开IDE现场截图。不会代为提交作业，也不能编造实测数据或操作截图。
+用于按教师题面与模板完成、修订、排版和核验实验报告的共享技能：包含Word填答、真实代码运行、日志排版、中文排版规范化（**分节小标题/截图副标题/图片居中**/图注/表注/首行缩进/字号/分段）与双层校验，以及隔离回归脚本。支持Java、Python、C/C++、Go及NLP/机器学习报告流程。默认在用户模板的副本上作答。图片分工：主要代码截图由用户提供（不打开IDE现场截图），程序运行结果、实验数据等可复现画面由技能真实运行后截图生成并如实标明。不会代为提交作业，也不能编造实测数据或操作截图。
 
 v2 在 v1 基础上融合了中文教学文档的排版整理能力（原 `doc-sorting`）：插入走编辑器 SDK、格式一律走 lxml 直改 `word/document.xml`、规则按内容匹配而非字符偏移、PDF→PNG 逐页目视核验。
 
@@ -38,7 +38,7 @@ Python建议3.10或更新版本；Java等代码另需对应工具链。排版链
 - `SKILL.md`：技能入口和执行要求。
 - `scripts/parse_template.py`：读取模板结构。
 - `scripts/runner.py`：实际编译/运行并保存输出。
-- `scripts/shots.py`、`scripts/render.py`：在用户允许时排版源码/日志图片，标明为排版图，不能冒充真实运行截图。
+- `scripts/shots.py`、`scripts/render.py`：由真实源码/运行输出生成源码排版图与结果图（结果图等复现画面由技能负责生成并标明为复现图/排版图，主要代码截图由用户提供），不能冒充用户在 IDE 的现场截图。
 - `scripts/build_report.py`：保留模板并按内容配置插入答案、表格、图及说明。
 - `scripts/validate_workflow.py`：填答链路隔离回归。
 - `scripts/smoke_format.py`：排版链路隔离冒烟（造文档→副本→scan→format→verify，断言原件未被改动）。
